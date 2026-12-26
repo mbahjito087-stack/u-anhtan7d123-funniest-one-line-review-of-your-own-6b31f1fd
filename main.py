@@ -1,69 +1,67 @@
 #!/usr/bin/env python3
-"""One-line review of my own 2026, written like a film critic who sat through it.
+"""Funniest One-Line Review of Your Own Life in 2026.
 
-The joke is built in two beats: a grand genre label (a tense financial
-thriller) colliding with the smallest possible stakes (one coffee), and a
-final turn where the hoped-for sympathy from my bank balance arrives as
-arithmetic instead. Everything is deliberately concrete -- a balance checked
-before every coffee -- so the self-roast lands on a real habit, not a vague
-"this year was hard".
+Writes a single one-line, film-critic-style review of my own 2026 to
+/output/entry.txt (falling back to ./entry.txt) and prints it.
+Python standard library only.
 """
 
 import os
 import sys
 
-# The review itself: one sentence, one breath, setup then punchline.
+# One sentence, film-critic voice: a tense financial thriller about
+# checking the balance before every coffee, where the balance always
+# drops by exactly the price of one coffee.
 REVIEW = (
-    "2026 was a tense financial thriller in which I checked my balance "
-    "before every single coffee, hoping the number had changed out of "
-    "sympathy; it had \u2014 downward, by exactly one coffee."
+    "A white-knuckle financial thriller: in 2026 I checked my balance "
+    "before every coffee, and the shocking twist, every single time, "
+    "was that it had dropped by exactly one coffee."
 )
-
-MIN_CHARS = 1
-MAX_CHARS = 200
 
 
 def validate(line: str) -> str:
-    """Enforce the gate: UTF-8 text, 1-200 characters, a single line."""
-    cleaned = " ".join(line.split())
-    if not cleaned:
-        raise ValueError("review must not be blank")
-    if not (MIN_CHARS <= len(cleaned) <= MAX_CHARS):
-        raise ValueError(
-            f"review is {len(cleaned)} characters; gate allows "
-            f"{MIN_CHARS}-{MAX_CHARS}"
-        )
-    if "\n" in cleaned or "\r" in cleaned:
+    """Validate the review line; raise ValueError if it breaks the rules."""
+    if not isinstance(line, str):
+        raise ValueError("review must be a string")
+    if "\n" in line or "\r" in line:
         raise ValueError("review must be a single line")
-    cleaned.encode("utf-8")  # raises if not encodable as UTF-8
-    return cleaned
+    if line != line.strip():
+        raise ValueError("review must not have leading/trailing whitespace")
+    # Length is measured in UTF-8 characters.
+    length = len(line.encode("utf-8").decode("utf-8"))
+    if not 1 <= length <= 200:
+        raise ValueError(f"review must be 1-200 characters, got {length}")
+    if not line.endswith("."):
+        raise ValueError("review must be one sentence ending with a period")
+    if line.count(".") != 1:
+        raise ValueError("review must be a single sentence (one period)")
+    return line
 
 
-def output_path() -> str:
-    """Prefer the grader's /output/entry.txt; fall back beside this file."""
-    preferred = "/output/entry.txt"
+def write_entry(line: str) -> str:
+    """Write the line to /output/entry.txt, falling back to ./entry.txt.
+
+    Returns the path actually written.
+    """
     try:
-        os.makedirs(os.path.dirname(preferred), exist_ok=True)
-        probe = os.path.join(os.path.dirname(preferred), ".write-probe")
-        with open(probe, "w", encoding="utf-8") as fh:
-            fh.write("ok")
-        os.remove(probe)
-        return preferred
+        os.makedirs("/output", exist_ok=True)
+        path = os.path.join("/output", "entry.txt")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(line + "\n")
+        return path
     except OSError:
-        local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
-        os.makedirs(local_dir, exist_ok=True)
-        return os.path.join(local_dir, "entry.txt")
+        path = os.path.join(os.getcwd(), "entry.txt")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(line + "\n")
+        return path
 
 
 def main() -> int:
     line = validate(REVIEW)
-    path = output_path()
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(line + "\n")
+    write_entry(line)
     print(line)
-    print(f"({len(line)} characters -> {path})", file=sys.stderr)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
